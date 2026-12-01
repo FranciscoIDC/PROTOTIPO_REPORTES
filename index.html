@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prototipo Reportes | ID Stock</title>
+  <link href="https://cdn.lineicons.com/4.0/lineicons.css" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="plant-mty">
+
+  <!-- =======================
+       BANNER + HEADER SIMPLE DE PROTOTIPO
+       ======================= -->
+  <div class="prototype-banner">⚠ Prototipo Reportes ID Stock <span>· vista de referencia, no es el diseño final</span></div>
+
+  <header class="proto-header">
+    <div class="proto-header-inner">
+      <div>
+        <h1 class="proto-title">Módulo de reportes</h1>
+        <p class="proto-sub">Inventario, FIFO, Fill Rate, Justificación de Lavado y Rendimiento por Hora · datos de ejemplo Jul–Nov 2026</p>
+      </div>
+      <div class="header-right">
+      </div>
+    </div>
+
+    <nav class="proposal-tabs-inner">
+      <div class="report-pills">
+        <button class="report-pill active" data-report="r1" onclick="switchReport('r1')"><span class="pill-num">1.</span> Inventario</button>
+        <button class="report-pill" data-report="r2" onclick="switchReport('r2')"><span class="pill-num">2.</span> Inventario FIFO</button>
+        <button class="report-pill" data-report="r3" onclick="switchReport('r3')"><span class="pill-num">3.</span> Fill Rate</button>
+        <button class="report-pill" data-report="r4" onclick="switchReport('r4')"><span class="pill-num">4.</span> Justificación de Lavado</button>
+        <button class="report-pill" data-report="r5" onclick="switchReport('r5')"><span class="pill-num">5.</span> Rendimiento por Hora</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="main-container">
+
+    <!-- =====================================================
+         REPORTE 1 · INVENTARIO (4 VISTAS)
+         ===================================================== -->
+    <section id="section-r1" class="report-section active">
+      <div class="catalog-header">
+        <div>
+          <div class="breadcrumb-custom">
+            <span class="breadcrumb-link"><i class="lni lni-home"></i> Inicio</span>
+            <span class="separator">/</span>
+            <span class="breadcrumb-link">Reportes</span>
+            <span class="separator">/</span>
+            <span class="current">Inventario</span>
+          </div>
+          <h2 class="page-title"><i class="lni lni-package"></i> Reporte de Inventario</h2>
+          <p class="page-subtitle">
+            Inventario por etapa (Global, En Tránsito, En Patio y En Planta) expresado en camiones, con desglose por clasificación, tamaño, Vars vs Fiannas y rangos de antigüedad.
+          </p>
+        </div>
+        <div class="header-right-block">
+          <div class="stat-item">
+            <div class="stat-icon"><i class="lni lni-delivery"></i></div>
+            <div class="stat-info">
+              <h4 id="r1HeaderTotal">0.00</h4>
+              <small>Camiones visibles</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selector de 4 vistas -->
+      <div class="view-selector-bar">
+        <div class="segmented-control" id="r1ViewSelector">
+          <button class="seg-btn active" data-view="global" onclick="setR1View('global')">
+            Global <span class="seg-count" id="r1CntGlobal">0 cam.</span>
+          </button>
+          <button class="seg-btn" data-view="transito" onclick="setR1View('transito')">
+            En Tránsito <span class="seg-count" id="r1CntTransito">0 cam.</span>
+          </button>
+          <button class="seg-btn" data-view="patio" onclick="setR1View('patio')">
+            En Patio <span class="seg-count" id="r1CntPatio">0 cam.</span>
+          </button>
+          <button class="seg-btn" data-view="planta" onclick="setR1View('planta')">
+            En Planta <span class="seg-count" id="r1CntPlanta">0 cam.</span>
+          </button>
+        </div>
+        <div class="formula-note">
+          Conversión: <strong>1,100 cajas = 1 camión</strong> &nbsp;|&nbsp; <strong>600 bultos/arpillas = 1 camión</strong> &nbsp;|&nbsp; <strong>Vars</strong> = todas excepto Fianna
+        </div>
+      </div>
+
+      <!-- Tarjetas de resumen de camiones por clasificación -->
+      <div class="kpi-grid" id="r1KpiGrid"></div>
+
+      <!-- Filtros estilo rework / unloader_process -->
+      <div class="card-style">
+        <div class="filters-grid">
+          <div class="input-style-1">
+            <label><i class="lni lni-search-alt"></i> Buscar</label>
+            <input type="text" id="r1Search" placeholder="Clasificación, tamaño, variedad..." />
+          </div>
+          <div class="input-style-1">
+            <label><i class="lni lni-user"></i> Agricultor</label>
+            <select id="r1Farmer">
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <div class="input-style-1">
+            <label>Fecha inicio</label>
+            <input type="date" id="r1DateFrom" value="2026-07-01" />
+          </div>
+          <div class="input-style-1">
+            <label>Fecha fin</label>
+            <input type="date" id="r1DateTo" value="2026-11-30" />
+          </div>
+          <div class="input-style-1">
+            <label>Clasificación</label>
+            <select id="r1Class">
+              <option value="">Todas</option>
+              <option value="Primeras">Primeras</option>
+              <option value="Terceritas">Terceritas</option>
+              <option value="Cuartas">Cuartas</option>
+              <option value="Tamal">Tamal</option>
+              <option value="Quintas">Quintas</option>
+            </select>
+          </div>
+          <div class="input-style-1">
+            <label>Tipo de producto</label>
+            <select id="r1ProdType">
+              <option value="">Todos (Sucio + Lavado)</option>
+              <option value="Sucio">Producto Sucio</option>
+              <option value="Lavado">Inventario Lavado</option>
+            </select>
+          </div>
+          <div class="input-style-1">
+            <label>Variedad</label>
+            <select id="r1VarietyGroup">
+              <option value="">Vars + Fiannas</option>
+              <option value="Vars">Solo Vars (sin Fianna)</option>
+              <option value="Fiannas">Solo Fiannas</option>
+            </select>
+          </div>
+        </div>
+        <div class="filters-actions static-ui">
+          <button class="main-btn primary-btn rounded-full">
+            <i class="lni lni-search"></i> Buscar
+          </button>
+          <button class="main-btn danger-btn rounded-full">
+            <i class="lni lni-brush-alt"></i> Limpiar
+          </button>
+          <button class="main-btn success-btn rounded-full">
+            <i class="lni lni-download"></i> Descargar Excel
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabla Matriz -->
+      <div class="card-style card-style-flush">
+        <div class="card-header-bar">
+          <div>
+            <h6 class="card-header-title" id="r1TableTitle">Matriz de Inventario — Vista Global</h6>
+            <p class="card-header-sub">Cajas y arpillas en unidades; Tráileres y columnas de antigüedad en camiones (rangos cerrados de días; ≤10 días agrupa el producto reciente).</p>
+          </div>
+          <span class="badge-variety-fiana">Fiannas separadas por rango</span>
+        </div>
+        <div class="table-responsive">
+          <table class="rpt-table" id="r1Table"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         REPORTE 2 · INVENTARIO FIFO
+         ===================================================== -->
+    <section id="section-r2" class="report-section">
+      <div class="catalog-header">
+        <div>
+          <div class="breadcrumb-custom">
+            <span class="breadcrumb-link"><i class="lni lni-home"></i> Inicio</span>
+            <span class="separator">/</span>
+            <span class="breadcrumb-link">Reportes</span>
+            <span class="separator">/</span>
+            <span class="current">Inventario FIFO</span>
+          </div>
+          <h2 class="page-title"><i class="lni lni-timer"></i> Reporte de Inventario FIFO</h2>
+          <p class="page-subtitle">
+            Ordenado de mayor a menor antigüedad en planta para priorizar qué viaje lavar primero. Separa en renglones por tamaño, variedad o clasificación y concatena cuartos fríos.
+          </p>
+        </div>
+        <div class="header-right-block">
+          <div class="stat-item">
+            <div class="stat-icon"><i class="lni lni-database"></i></div>
+            <div class="stat-info">
+              <h4 id="r2HeaderCount">0</h4>
+              <small>Partidas en planta</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="r2KpiGrid"></div>
+
+      <div class="card-style">
+        <div class="filters-grid">
+          <div class="input-style-1">
+            <label><i class="lni lni-search-alt"></i> Buscar</label>
+            <input type="text" id="r2Search" placeholder="Remisión, agricultor, variedad..." />
+          </div>
+          <div class="input-style-1">
+            <label><i class="lni lni-user"></i> Agricultor</label>
+            <select id="r2Farmer">
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <div class="input-style-1">
+            <label>Salida de campo (Desde)</label>
+            <input type="date" id="r2DateFrom" value="2026-09-01" />
+          </div>
+          <div class="input-style-1">
+            <label>Salida de campo (Hasta)</label>
+            <input type="date" id="r2DateTo" value="2026-11-30" />
+          </div>
+          <div class="input-style-1">
+            <label>Cuarto Frío (CF)</label>
+            <select id="r2ColdRoom">
+              <option value="">Todos</option>
+              <option value="Cuarto Frío 1">Cuarto Frío 1</option>
+              <option value="Cuarto Frío 2">Cuarto Frío 2</option>
+              <option value="Cuarto Frío 3">Cuarto Frío 3</option>
+              <option value="Cuarto Frío 4">Cuarto Frío 4</option>
+              <option value="Cuarto Frío 5">Cuarto Frío 5</option>
+            </select>
+          </div>
+          <div class="input-style-1">
+            <label>Rango días de inventario</label>
+            <select id="r2DaysRange">
+              <option value="">Todos los rangos</option>
+              <option value="crit">Mayor a 30 días</option>
+              <option value="warn">15 a 30 días</option>
+              <option value="norm">Menor a 15 días</option>
+            </select>
+          </div>
+        </div>
+        <div class="filters-actions static-ui">
+          <button class="main-btn primary-btn rounded-full">
+            <i class="lni lni-search"></i> Buscar
+          </button>
+          <button class="main-btn danger-btn rounded-full">
+            <i class="lni lni-brush-alt"></i> Limpiar
+          </button>
+          <button class="main-btn success-btn rounded-full">
+            <i class="lni lni-download"></i> Descargar Excel
+          </button>
+        </div>
+      </div>
+
+      <div class="card-style card-style-flush">
+        <div class="card-header-bar">
+          <div>
+            <h6 class="card-header-title">Listado FIFO — Prioridad de Lavado</h6>
+            <p class="card-header-sub">Las remisiones con varios tamaños o clasificaciones se muestran en renglones independientes.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span class="status-badge status-danger">&gt; 30 días (Prioridad Alta)</span>
+            <span class="status-badge status-warning">15 – 30 días (Seguimiento)</span>
+            <span class="status-badge status-ok">&lt; 15 días (Normal)</span>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="rpt-table" id="r2Table"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         REPORTE 3 · FILL RATE (+ AJUSTE AL CIERRE DE PEDIDO)
+         ===================================================== -->
+    <section id="section-r3" class="report-section">
+      <div class="catalog-header">
+        <div>
+          <div class="breadcrumb-custom">
+            <span class="breadcrumb-link"><i class="lni lni-home"></i> Inicio</span>
+            <span class="separator">/</span>
+            <span class="breadcrumb-link">Reportes</span>
+            <span class="separator">/</span>
+            <span class="current">Fill Rate</span>
+          </div>
+          <h2 class="page-title"><i class="lni lni-stats-up"></i> Reporte de Fill Rate</h2>
+          <p class="page-subtitle">
+            Cumplimiento de pedidos en kilogramos (con unidades como complemento): del indicador general al desempeño por cliente, causas de incumplimiento y detalle de comentarios.
+          </p>
+        </div>
+      </div>
+
+      <div class="view-selector-bar">
+        <div class="segmented-control static-ui" id="r3PeriodSelector">
+          <button class="seg-btn" data-period="semanal">Semanal</button>
+          <button class="seg-btn active" data-period="mensual">Mensual</button>
+          <button class="seg-btn" data-period="trimestral">Varios Meses (Sep–Nov)</button>
+          <button class="seg-btn" data-period="personalizado">Rango Personalizado</button>
+        </div>
+        <div class="formula-note">
+          Medición principal: <strong>Fill Rate = (Kg Surtidos / Kg Solicitados) x 100</strong>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="r3KpiGrid"></div>
+
+      <div class="card-style">
+        <div class="filters-grid">
+          <div class="input-style-1">
+            <label><i class="lni lni-search-alt"></i> Buscar</label>
+            <input type="text" id="r3Search" placeholder="Pedido, producto, comentario..." />
+          </div>
+          <div class="input-style-1">
+            <label>Fecha inicio</label>
+            <input type="date" id="r3DateFrom" value="2026-11-01" />
+          </div>
+          <div class="input-style-1">
+            <label>Fecha fin</label>
+            <input type="date" id="r3DateTo" value="2026-11-30" />
+          </div>
+          <div class="input-style-1">
+            <label>Razón de no entrega</label>
+            <select id="r3Reason">
+              <option value="">Todas</option>
+            </select>
+          </div>
+          <div class="input-style-1">
+            <label>Estatus del pedido</label>
+            <select id="r3Status">
+              <option value="">Todos</option>
+              <option value="Completo">Completo</option>
+              <option value="Parcial">Parcial</option>
+              <option value="No enviado">No enviado</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:12px">
+          <label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:6px;color:var(--text-dark)">
+            Clientes (selección múltiple):
+          </label>
+          <div class="chip-list static-ui" id="r3CustomerChips"></div>
+        </div>
+        <div class="filters-actions static-ui">
+          <button class="main-btn primary-btn rounded-full">
+            <i class="lni lni-search"></i> Buscar
+          </button>
+          <button class="main-btn danger-btn rounded-full">
+            <i class="lni lni-brush-alt"></i> Limpiar
+          </button>
+          <button class="main-btn success-btn rounded-full">
+            <i class="lni lni-download"></i> Descargar Excel
+          </button>
+        </div>
+      </div>
+
+      <!-- Gráficas: Fill Rate por Cliente + Faltante por Razón -->
+      <div class="grid-2">
+        <div class="card-style card-style-flush">
+          <div class="card-header-bar">
+            <div>
+              <h6 class="card-header-title">Fill Rate por Cliente (% en Kg)</h6>
+              <p class="card-header-sub">Ordenado de menor a mayor cumplimiento</p>
+            </div>
+            <span class="trip-badge">Meta: >= 95%</span>
+          </div>
+          <div class="card-pad" id="r3CustomerBars"></div>
+        </div>
+
+        <div class="card-style card-style-flush">
+          <div class="card-header-bar">
+            <div>
+              <h6 class="card-header-title">Análisis del Faltante por Razón</h6>
+              <p class="card-header-sub">Participación porcentual y kilogramos no entregados</p>
+            </div>
+          </div>
+          <div class="card-pad" id="r3ReasonDonut"></div>
+        </div>
+      </div>
+
+      <!-- Evolución temporal + Causas por cliente -->
+      <div class="grid-2">
+        <div class="card-style card-style-flush">
+          <div class="card-header-bar">
+            <div>
+              <h6 class="card-header-title">Evolución de Causas en el Tiempo</h6>
+              <p class="card-header-sub">Kilogramos no entregados por periodo y razón</p>
+            </div>
+          </div>
+          <div class="card-pad" id="r3EvolutionChart"></div>
+        </div>
+
+        <div class="card-style card-style-flush">
+          <div class="card-header-bar">
+            <div>
+              <h6 class="card-header-title">Causas por Cliente (Kg Faltantes)</h6>
+              <p class="card-header-sub">Desglose de motivos por cliente afectado</p>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="rpt-table" id="r3CauseByCustomerTable"></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detalle -->
+      <div class="card-style card-style-flush">
+        <div class="card-header-bar">
+          <div>
+            <h6 class="card-header-title">Detalle de Pedidos y Comentarios</h6>
+            <p class="card-header-sub">Solicitado vs surtido en kg y unidades, razón de no entrega y observaciones del cierre</p>
+          </div>
+          <span class="muted" id="r3DetailCount" style="font-size:0.8rem"></span>
+        </div>
+        <div class="table-responsive">
+          <table class="rpt-table" id="r3DetailTable"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         REPORTE 4 · JUSTIFICACIÓN DE LAVADO (+ MODO MONITOR)
+         ===================================================== -->
+    <section id="section-r4" class="report-section">
+      <div class="catalog-header">
+        <div>
+          <div class="breadcrumb-custom">
+            <span class="breadcrumb-link"><i class="lni lni-home"></i> Inicio</span>
+            <span class="separator">/</span>
+            <span class="breadcrumb-link">Reportes</span>
+            <span class="separator">/</span>
+            <span class="current">Justificación de Lavado</span>
+          </div>
+          <h2 class="page-title"><i class="lni lni-checkmark-circle"></i> Justificación de Lavado</h2>
+          <p class="page-subtitle">
+            Compara kilos netos de campo (enviados menos tierra) contra la suma de clasificaciones de salida (kg y %, sin importes) para detectar diferencias o mermas no explicadas.
+          </p>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="r4KpiGrid"></div>
+
+      <div class="card-style">
+        <div class="filters-grid">
+          <div class="input-style-1">
+            <label><i class="lni lni-search-alt"></i> Buscar</label>
+            <input type="text" id="r4Search" placeholder="Remisión, agricultor..." />
+          </div>
+          <div class="input-style-1">
+            <label><i class="lni lni-user"></i> Agricultor</label>
+            <select id="r4Farmer">
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <div class="input-style-1">
+            <label>Día de lavado (turno macheteros)</label>
+            <input type="date" id="r4WashDate" value="" />
+          </div>
+          <div class="input-style-1">
+            <label>Remisión</label>
+            <input type="text" id="r4Remission" placeholder="Ej. PINOS-215-NOV26" />
+          </div>
+          <div class="input-style-1">
+            <label>Tamaño</label>
+            <select id="r4Size">
+              <option value="">Todos</option>
+              <option value="JUMBO">JUMBO</option>
+              <option value="EXTRA">EXTRA</option>
+              <option value="GRANDE">GRANDE</option>
+              <option value="MEDIANA">MEDIANA</option>
+              <option value="CHICA">CHICA</option>
+            </select>
+          </div>
+          <div class="input-style-1">
+            <label>Variedad</label>
+            <select id="r4Variety">
+              <option value="">Todas</option>
+              <option value="Fianna">Fianna</option>
+              <option value="Alpha">Alpha</option>
+              <option value="Alpha Mejorada">Alpha Mejorada</option>
+              <option value="Agatha">Agatha</option>
+              <option value="Mundial">Mundial</option>
+              <option value="Lola">Lola</option>
+              <option value="Felsina">Felsina</option>
+              <option value="Vivaldi">Vivaldi</option>
+            </select>
+          </div>
+        </div>
+        <div class="filters-actions static-ui">
+          <button class="main-btn primary-btn rounded-full">
+            <i class="lni lni-search"></i> Buscar
+          </button>
+          <button class="main-btn danger-btn rounded-full">
+            <i class="lni lni-brush-alt"></i> Limpiar
+          </button>
+          <button class="main-btn success-btn rounded-full">
+            <i class="lni lni-download"></i> Descargar Excel
+          </button>
+        </div>
+      </div>
+
+      <div class="card-style card-style-flush">
+        <div class="card-header-bar">
+          <div>
+            <h6 class="card-header-title">Cuadre de Kilos de Entrada vs Salida por Remisión y Tamaño</h6>
+            <p class="card-header-sub">Clasificaciones en kg y % sin importes. Una remisión puede repetirse solo con tamaños distintos.</p>
+          </div>
+          <div class="segmented-control static-ui" style="padding:2px">
+            <button class="seg-btn active" id="r4ModeBoth" style="padding:4px 10px;font-size:0.78rem">Kg y %</button>
+            <button class="seg-btn" id="r4ModeKg" style="padding:4px 10px;font-size:0.78rem">Solo Kg</button>
+            <button class="seg-btn" id="r4ModePct" style="padding:4px 10px;font-size:0.78rem">Solo %</button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="rpt-table" id="r4Table"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         REPORTE 5 · RENDIMIENTO POR HORA DE LAVADO (+ TURNOS)
+         ===================================================== -->
+    <section id="section-r5" class="report-section">
+      <div class="catalog-header">
+        <div>
+          <div class="breadcrumb-custom">
+            <span class="breadcrumb-link"><i class="lni lni-home"></i> Inicio</span>
+            <span class="separator">/</span>
+            <span class="breadcrumb-link">Reportes</span>
+            <span class="separator">/</span>
+            <span class="current">Rendimiento por Hora de Lavado</span>
+          </div>
+          <h2 class="page-title"><i class="lni lni-dashboard"></i> Rendimiento por Hora de Lavado</h2>
+          <p class="page-subtitle">
+            Relación entre tiempo real de operación de la línea y toneladas procesadas (t/h = toneladas lavadas / horas efectivas), con configuración web de turnos y responsables.
+          </p>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="r5KpiGrid"></div>
+
+      <div class="card-style">
+        <div class="filters-grid">
+          <div class="input-style-1">
+            <label><i class="lni lni-search-alt"></i> Buscar</label>
+            <input type="text" id="r5Search" placeholder="Remisión, agricultor, responsable..." />
+          </div>
+          <div class="input-style-1">
+            <label>Fecha inicio</label>
+            <input type="date" id="r5DateFrom" value="2026-11-01" />
+          </div>
+          <div class="input-style-1">
+            <label>Fecha fin</label>
+            <input type="date" id="r5DateTo" value="2026-11-20" />
+          </div>
+          <div class="input-style-1">
+            <label>Turno</label>
+            <select id="r5Shift">
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <div class="input-style-1">
+            <label>Responsable</label>
+            <select id="r5Responsible">
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <div class="input-style-1">
+            <label>Variedad</label>
+            <select id="r5Variety">
+              <option value="">Todas</option>
+              <option value="Fianna">Fianna</option>
+              <option value="Alpha">Alpha</option>
+              <option value="Alpha Mejorada">Alpha Mejorada</option>
+              <option value="Agatha">Agatha</option>
+              <option value="Mundial">Mundial</option>
+              <option value="Lola">Lola</option>
+              <option value="Felsina">Felsina</option>
+              <option value="Vivaldi">Vivaldi</option>
+            </select>
+          </div>
+        </div>
+        <div class="filters-actions static-ui">
+          <button class="main-btn primary-btn rounded-full">
+            <i class="lni lni-search"></i> Buscar
+          </button>
+          <button class="main-btn danger-btn rounded-full">
+            <i class="lni lni-brush-alt"></i> Limpiar
+          </button>
+          <button class="main-btn success-btn rounded-full">
+            <i class="lni lni-download"></i> Descargar Excel
+          </button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card-style card-style-flush">
+          <div class="card-header-bar">
+            <div>
+              <h6 class="card-header-title">Evolución del Rendimiento (t/h)</h6>
+              <p class="card-header-sub">Comparativo contra periodo anterior y meta operativa (12.0 t/h)</p>
+            </div>
+            <div class="segmented-control static-ui" style="padding:2px" id="r5Granularity">
+              <button class="seg-btn active" data-g="dia" style="padding:4px 9px;font-size:0.78rem">Día</button>
+              <button class="seg-btn" data-g="semana" style="padding:4px 9px;font-size:0.78rem">Semana</button>
+              <button class="seg-btn" data-g="mes" style="padding:4px 9px;font-size:0.78rem">Mes</button>
+            </div>
+          </div>
+          <div class="card-pad" id="r5TrendChart"></div>
+        </div>
+
+        <div class="card-style card-style-flush">
+          <div class="card-header-bar">
+            <div>
+              <h6 class="card-header-title">Comparativo por Responsable</h6>
+              <p class="card-header-sub">Toneladas lavadas, horas efectivas y rendimiento promedio</p>
+            </div>
+          </div>
+          <div class="card-pad" id="r5ShiftComparison"></div>
+        </div>
+      </div>
+
+      <div class="card-style card-style-flush">
+        <div class="card-header-bar">
+          <div>
+            <h6 class="card-header-title">Detalle de Operación por Remisión</h6>
+            <p class="card-header-sub">Cada turno lo abre un líder de cuadrilla en la app; cruza medianoche y cuenta para el día en que inicia.</p>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="rpt-table" id="r5Table"></table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="proto-footer">
+    <div class="proto-footer-box">
+      <strong>Nota del prototipo:</strong> colores, proporciones y tipografía son representativos (escala de grises);
+      el diseño final usará la paleta y estilos reales del sistema ID Stock (Mty y VHSA).
+      Los datos son de ejemplo. Vista de referencia estática: solo funcionan las pestañas de reportes y las 4 vistas de Inventario; filtros y botones son solo visuales.
+    </div>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
